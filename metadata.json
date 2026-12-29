@@ -1,0 +1,6 @@
+{
+  "name": "HyperScope",
+  "description": "Hyperliquid Analytics & whale tracking dashboard using the public Hyperliquid API.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,1064 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwnerDev() {
+      return isVerifiedUser() && request.auth.token.email == 'quenvoracrypt@gmail.com';
+    }
+
+    function isSiteActive() {
+      return isOwnerDev()
+        || !exists(/databases/$(database)/documents/app_settings/global)
+        || !('siteNuked' in get(/databases/$(database)/documents/app_settings/global).data)
+        || get(/databases/$(database)/documents/app_settings/global).data.siteNuked == false;
+    }
+
+    function isWeightNum(v) {
+      return v is number && v >= 0 && v <= 100;
+    }
+
+    function isCoefNum(v) {
+      return v is number && v >= -20 && v <= 20;
+    }
+
+    function hasNoExternalLinks(text) {
+      return !(text.lower().matches('.*(https?://|www\\.|t\\.me/|discord\\.gg/|bit\\.ly/|tinyurl\\.com/).*'));
+    }
+
+    function isValidGlobalAiModel(data, modelId) {
+      return data.keys().hasAll([
+          'modelId',
+          'coin',
+          'tf',
+          'isPublic',
+          'totalRounds',
+          'totalSamples',
+          'avgValidationAccPct',
+          'bestValidationAccPct',
+          'wOrderflow',
+          'wFunding',
+          'wWhales',
+          'wDivergence',
+          'wTrend',
+          'cOrderflow',
+          'cFunding',
+          'cWhales',
+          'cDivergence',
+          'cTrend',
+          'lastContributorUid',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'modelId',
+          'coin',
+          'tf',
+          'isPublic',
+          'totalRounds',
+          'totalSamples',
+          'avgValidationAccPct',
+          'bestValidationAccPct',
+          'wOrderflow',
+          'wFunding',
+          'wWhales',
+          'wDivergence',
+          'wTrend',
+          'cOrderflow',
+          'cFunding',
+          'cWhales',
+          'cDivergence',
+          'cTrend',
+          'lastContributorUid',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.modelId is string && data.modelId == modelId && data.modelId.size() <= 64 && data.modelId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.coin is string && data.coin.size() >= 1 && data.coin.size() <= 32
+        && data.tf is string && data.tf.size() >= 1 && data.tf.size() <= 12
+        && data.isPublic is bool && data.isPublic == true
+        && data.totalRounds is number && data.totalRounds >= 1 && data.totalRounds <= 10000000
+        && data.totalSamples is number && data.totalSamples >= 10 && data.totalSamples <= 1000000000
+        && data.avgValidationAccPct is number && data.avgValidationAccPct >= 0 && data.avgValidationAccPct <= 100
+        && data.bestValidationAccPct is number && data.bestValidationAccPct >= 0 && data.bestValidationAccPct <= 100
+        && isWeightNum(data.wOrderflow)
+        && isWeightNum(data.wFunding)
+        && isWeightNum(data.wWhales)
+        && isWeightNum(data.wDivergence)
+        && isWeightNum(data.wTrend)
+        && isCoefNum(data.cOrderflow)
+        && isCoefNum(data.cFunding)
+        && isCoefNum(data.cWhales)
+        && isCoefNum(data.cDivergence)
+        && isCoefNum(data.cTrend)
+        && data.lastContributorUid is string && data.lastContributorUid == request.auth.uid && data.lastContributorUid.size() <= 128
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidFederatedUpdate(data, updateId) {
+      return data.keys().hasAll([
+          'updateId',
+          'modelId',
+          'contributorUid',
+          'contributorLabel',
+          'coin',
+          'tf',
+          'sampleBars',
+          'valAccuracyPct',
+          'profitFactor',
+          'wOrderflow',
+          'wFunding',
+          'wWhales',
+          'wDivergence',
+          'wTrend',
+          'isPublic',
+          'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'updateId',
+          'modelId',
+          'contributorUid',
+          'contributorLabel',
+          'coin',
+          'tf',
+          'sampleBars',
+          'valAccuracyPct',
+          'profitFactor',
+          'wOrderflow',
+          'wFunding',
+          'wWhales',
+          'wDivergence',
+          'wTrend',
+          'isPublic',
+          'createdAt'
+        ])
+        && data.updateId is string && data.updateId == updateId && data.updateId.size() <= 128 && data.updateId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.modelId is string && data.modelId.size() >= 1 && data.modelId.size() <= 64 && data.modelId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.contributorUid is string && data.contributorUid == request.auth.uid && data.contributorUid.size() <= 128
+        && data.contributorLabel is string && data.contributorLabel.size() >= 1 && data.contributorLabel.size() <= 64
+        && data.coin is string && data.coin.size() >= 1 && data.coin.size() <= 32
+        && data.tf is string && data.tf.size() >= 1 && data.tf.size() <= 12
+        && data.sampleBars is number && data.sampleBars >= 20 && data.sampleBars <= 100000
+        && data.valAccuracyPct is number && data.valAccuracyPct >= 0 && data.valAccuracyPct <= 100
+        && data.profitFactor is number && data.profitFactor >= 0 && data.profitFactor <= 20
+        && isWeightNum(data.wOrderflow)
+        && isWeightNum(data.wFunding)
+        && isWeightNum(data.wWhales)
+        && isWeightNum(data.wDivergence)
+        && isWeightNum(data.wTrend)
+        && data.isPublic is bool && data.isPublic == true
+        && data.createdAt is timestamp;
+    }
+
+    function isValidOracleDeployment(data, oracleId) {
+      return data.keys().hasAll([
+          'oracleId',
+          'ownerUid',
+          'chainId',
+          'networkName',
+          'contractAddress',
+          'operatorAddress',
+          'coin',
+          'latestScore',
+          'latestStatus',
+          'lastTxHash',
+          'isPublic',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'oracleId',
+          'ownerUid',
+          'chainId',
+          'networkName',
+          'contractAddress',
+          'operatorAddress',
+          'coin',
+          'latestScore',
+          'latestStatus',
+          'lastTxHash',
+          'isPublic',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.oracleId is string && data.oracleId == oracleId && data.oracleId.size() <= 128 && data.oracleId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.ownerUid is string && data.ownerUid == request.auth.uid && data.ownerUid.size() <= 128
+        && data.chainId is number && data.chainId >= 1 && data.chainId <= 100000000
+        && data.networkName is string && data.networkName.size() >= 1 && data.networkName.size() <= 64
+        && data.contractAddress is string && data.contractAddress.size() == 42 && data.contractAddress.matches('^0x[a-fA-F0-9]{40}$')
+        && data.operatorAddress is string && data.operatorAddress.size() == 42 && data.operatorAddress.matches('^0x[a-fA-F0-9]{40}$')
+        && data.coin is string && data.coin.size() >= 1 && data.coin.size() <= 32
+        && data.latestScore is number && data.latestScore >= 0 && data.latestScore <= 100
+        && data.latestStatus is string && data.latestStatus.size() >= 1 && data.latestStatus.size() <= 64
+        && data.lastTxHash is string && data.lastTxHash.size() <= 80
+        && data.isPublic is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidForumChannel(data, channelId) {
+      return data.keys().hasAll([
+          'channelId',
+          'coin',
+          'name',
+          'description',
+          'isOfficial',
+          'aiBotInvited',
+          'aiBotInvitedByUid',
+          'messageCount',
+          'createdByUid',
+          'isPublic',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'channelId',
+          'coin',
+          'name',
+          'description',
+          'isOfficial',
+          'aiBotInvited',
+          'aiBotInvitedByUid',
+          'messageCount',
+          'createdByUid',
+          'isPublic',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.channelId is string && data.channelId == channelId && data.channelId.size() <= 32 && data.channelId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.coin is string && data.coin.size() >= 1 && data.coin.size() <= 32
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 48
+        && data.description is string && data.description.size() >= 1 && data.description.size() <= 160 && hasNoExternalLinks(data.description)
+        && data.isOfficial is bool
+        && data.aiBotInvited is bool
+        && data.aiBotInvitedByUid is string && data.aiBotInvitedByUid.size() <= 128
+        && data.messageCount is number && data.messageCount >= 0 && data.messageCount <= 10000000
+        && data.createdByUid is string && data.createdByUid.size() >= 1 && data.createdByUid.size() <= 128
+        && data.isPublic is bool && data.isPublic == true
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidForumMessage(data, messageId) {
+      return data.keys().hasAll([
+          'messageId',
+          'channelId',
+          'coin',
+          'authorUid',
+          'authorName',
+          'isAiBot',
+          'botCommand',
+          'content',
+          'embedType',
+          'embedTitle',
+          'embedSummary',
+          'embedCoin',
+          'embedPrice',
+          'embedChangePct',
+          'embedAiScore',
+          'embedWalletAddr',
+          'embedSparkline',
+          'upvotes',
+          'downvotes',
+          'isPublic',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'messageId',
+          'channelId',
+          'coin',
+          'authorUid',
+          'authorName',
+          'isAiBot',
+          'botCommand',
+          'content',
+          'embedType',
+          'embedTitle',
+          'embedSummary',
+          'embedCoin',
+          'embedPrice',
+          'embedChangePct',
+          'embedAiScore',
+          'embedWalletAddr',
+          'embedSparkline',
+          'replyToId',
+          'replyToAuthor',
+          'replyToSnippet',
+          'isPinned',
+          'upvotes',
+          'downvotes',
+          'isPublic',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.messageId is string && data.messageId == messageId && data.messageId.size() <= 128 && data.messageId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.channelId is string && data.channelId.size() >= 1 && data.channelId.size() <= 32 && data.channelId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.coin is string && data.coin.size() >= 1 && data.coin.size() <= 32
+        && data.authorUid is string && data.authorUid.size() >= 1 && data.authorUid.size() <= 128
+        && data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 48
+        && data.isAiBot is bool
+        && data.botCommand is string && data.botCommand.size() <= 64
+        && data.content is string && data.content.size() >= 1 && data.content.size() <= 1000 && hasNoExternalLinks(data.content)
+        && data.embedType is string && data.embedType in ['none', 'chart', 'ai_score', 'wallet']
+        && data.embedTitle is string && data.embedTitle.size() <= 100
+        && data.embedSummary is string && data.embedSummary.size() <= 280 && hasNoExternalLinks(data.embedSummary)
+        && data.embedCoin is string && data.embedCoin.size() <= 32
+        && data.embedPrice is number && data.embedPrice >= 0 && data.embedPrice <= 100000000
+        && data.embedChangePct is number && data.embedChangePct >= -100 && data.embedChangePct <= 10000
+        && data.embedAiScore is number && data.embedAiScore >= 0 && data.embedAiScore <= 100
+        && data.embedWalletAddr is string && data.embedWalletAddr.size() <= 42
+        && data.embedSparkline is list && data.embedSparkline.size() <= 24 && (data.embedSparkline.size() == 0 || data.embedSparkline[0] is number)
+        && (!('replyToId' in data) || (data.replyToId is string && data.replyToId.size() <= 128))
+        && (!('replyToAuthor' in data) || (data.replyToAuthor is string && data.replyToAuthor.size() <= 48))
+        && (!('replyToSnippet' in data) || (data.replyToSnippet is string && data.replyToSnippet.size() <= 160 && hasNoExternalLinks(data.replyToSnippet)))
+        && (!('isPinned' in data) || data.isPinned is bool)
+        && data.upvotes is number && data.upvotes >= 0 && data.upvotes <= 1000000
+        && data.downvotes is number && data.downvotes >= 0 && data.downvotes <= 1000000
+        && data.isPublic is bool && data.isPublic == true
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidForumVote(data, voteId) {
+      return data.keys().hasAll([
+          'voteId',
+          'messageId',
+          'voterUid',
+          'targetAuthorUid',
+          'vote',
+          'isPublic',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'voteId',
+          'messageId',
+          'voterUid',
+          'targetAuthorUid',
+          'vote',
+          'isPublic',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.voteId is string && data.voteId == voteId && data.voteId.size() <= 128 && data.voteId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.messageId is string && data.messageId.size() >= 1 && data.messageId.size() <= 128 && data.messageId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.voterUid is string && data.voterUid == request.auth.uid && data.voterUid.size() <= 128
+        && data.targetAuthorUid is string && data.targetAuthorUid.size() >= 1 && data.targetAuthorUid.size() <= 128
+        && data.vote is number && (data.vote == 1 || data.vote == -1)
+        && data.isPublic is bool && data.isPublic == true
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidForumProfile(data, profileUid) {
+      return data.keys().hasAll([
+          'profileUid',
+          'displayName',
+          'reputation',
+          'helpfulVotes',
+          'messagesCount',
+          'isPublic',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'profileUid',
+          'displayName',
+          'reputation',
+          'helpfulVotes',
+          'messagesCount',
+          'roleTitle',
+          'isVerifiedBadge',
+          'isMuted',
+          'badgeNote',
+          'isPublic',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.profileUid is string && data.profileUid == profileUid && data.profileUid.size() <= 128 && data.profileUid.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 48
+        && data.reputation is number && data.reputation >= -100000 && data.reputation <= 1000000
+        && data.helpfulVotes is number && data.helpfulVotes >= 0 && data.helpfulVotes <= 1000000
+        && data.messagesCount is number && data.messagesCount >= 0 && data.messagesCount <= 1000000
+        && (!('roleTitle' in data) || (data.roleTitle is string && data.roleTitle in ['member', 'analyst', 'creator', 'influencer', 'dev']))
+        && (!('isVerifiedBadge' in data) || data.isVerifiedBadge is bool)
+        && (!('isMuted' in data) || data.isMuted is bool)
+        && (!('badgeNote' in data) || (data.badgeNote is string && data.badgeNote.size() <= 48 && hasNoExternalLinks(data.badgeNote)))
+        && data.isPublic is bool && data.isPublic == true
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSecurityAuditLog(data, logId) {
+      return data.keys().hasAll([
+          'logId',
+          'actorUid',
+          'type',
+          'severity',
+          'title',
+          'detail',
+          'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'logId',
+          'actorUid',
+          'type',
+          'severity',
+          'title',
+          'detail',
+          'createdAt'
+        ])
+        && data.logId is string && data.logId == logId && data.logId.size() >= 1 && data.logId.size() <= 128 && data.logId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.actorUid is string && data.actorUid.size() >= 1 && data.actorUid.size() <= 128
+        && data.type is string && data.type in [
+          'NUKE_ON',
+          'NUKE_OFF',
+          'WEB3_FREEZE',
+          'WEB3_UNFREEZE',
+          'TAB_LOCK',
+          'SPAM_BLOCKED',
+          'XSS_BLOCKED',
+          'SSRF_BLOCKED',
+          'MODERATION',
+          'SAFE_CHECK'
+        ]
+        && data.severity is string && data.severity in ['info', 'warn', 'critical']
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 120
+        && data.detail is string && data.detail.size() >= 1 && data.detail.size() <= 260
+        && data.createdAt is timestamp;
+    }
+
+    function isValidAppSettings(data, settingId) {
+      return data.keys().hasAll([
+          'settingId',
+          'announcementEnabled',
+          'announcementText',
+          'allowPublicRooms',
+          'chatReadOnly',
+          'aiBotDefaultActive',
+          'featuredCoin',
+          'isPublic',
+          'updatedByUid',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'settingId',
+          'announcementEnabled',
+          'announcementText',
+          'allowPublicRooms',
+          'chatReadOnly',
+          'aiBotDefaultActive',
+          'featuredCoin',
+          'siteNuked',
+          'nukeReason',
+          'freezeWeb3Execution',
+          'disabledTabs',
+          'isPublic',
+          'updatedByUid',
+          'updatedAt'
+        ])
+        && data.settingId is string && data.settingId == settingId && data.settingId == 'global'
+        && data.announcementEnabled is bool
+        && data.announcementText is string && data.announcementText.size() <= 240 && hasNoExternalLinks(data.announcementText)
+        && data.allowPublicRooms is bool
+        && data.chatReadOnly is bool
+        && data.aiBotDefaultActive is bool
+        && data.featuredCoin is string && data.featuredCoin.size() >= 1 && data.featuredCoin.size() <= 24
+        && (!('siteNuked' in data) || data.siteNuked is bool)
+        && (!('nukeReason' in data) || (data.nukeReason is string && data.nukeReason.size() <= 240 && hasNoExternalLinks(data.nukeReason)))
+        && (!('freezeWeb3Execution' in data) || data.freezeWeb3Execution is bool)
+        && (!('disabledTabs' in data) || (data.disabledTabs is list && data.disabledTabs.size() <= 10 && (data.disabledTabs.size() == 0 || (data.disabledTabs[0] is string && data.disabledTabs[0].size() <= 24))))
+        && data.isPublic is bool && data.isPublic == true
+        && data.updatedByUid is string && data.updatedByUid.size() >= 1 && data.updatedByUid.size() <= 128
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidUserTradingState(data, userId) {
+      return data.keys().hasAll([
+          'userId',
+          'starred',
+          'alertSoundEnabled',
+          'equityUsd',
+          'dailyGuardEnabled',
+          'dailyLossLimitPct',
+          'maxDailyConsecutiveLosses',
+          'maxDrawdownRoePct',
+          'targetRoePct',
+          'updatedAtMs',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'userId',
+          'starred',
+          'alertSoundEnabled',
+          'equityUsd',
+          'dailyGuardEnabled',
+          'dailyLossLimitPct',
+          'maxDailyConsecutiveLosses',
+          'maxDrawdownRoePct',
+          'targetRoePct',
+          'updatedAtMs',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.userId is string && data.userId == userId && data.userId == request.auth.uid && data.userId.size() <= 128 && data.userId.matches('^[a-zA-Z0-9_-]+$')
+        && data.starred is list && data.starred.size() <= 80 && (data.starred.size() == 0 || (data.starred[0] is string && data.starred[0].size() <= 32))
+        && data.alertSoundEnabled is bool
+        && data.equityUsd is number && data.equityUsd >= 50 && data.equityUsd <= 1000000000
+        && data.dailyGuardEnabled is bool
+        && data.dailyLossLimitPct is number && data.dailyLossLimitPct >= 1 && data.dailyLossLimitPct <= 50
+        && data.maxDailyConsecutiveLosses is number && data.maxDailyConsecutiveLosses >= 0 && data.maxDailyConsecutiveLosses <= 10
+        && data.maxDrawdownRoePct is number && data.maxDrawdownRoePct >= 0.5 && data.maxDrawdownRoePct <= 100
+        && data.targetRoePct is number && data.targetRoePct >= 1 && data.targetRoePct <= 500
+        && data.updatedAtMs is number && data.updatedAtMs >= 0 && data.updatedAtMs <= 9999999999999
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidUserAlertRule(data, ruleId) {
+      return data.keys().hasAll([
+          'ruleId',
+          'ownerUid',
+          'coin',
+          'type',
+          'target',
+          'repeat',
+          'active',
+          'note',
+          'createdAtMs',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ruleId',
+          'ownerUid',
+          'coin',
+          'type',
+          'target',
+          'repeat',
+          'active',
+          'note',
+          'createdAtMs',
+          'lastTriggeredAtMs',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.ruleId is string && data.ruleId == ruleId && data.ruleId.size() <= 64 && data.ruleId.matches('^[a-zA-Z0-9_-]+$')
+        && data.ownerUid is string && data.ownerUid == request.auth.uid && data.ownerUid.size() <= 128 && data.ownerUid.matches('^[a-zA-Z0-9_-]+$')
+        && data.coin is string && data.coin.size() >= 1 && data.coin.size() <= 32
+        && data.type is string && data.type in ['PRICE_ABOVE', 'PRICE_BELOW', 'AI_SCORE_ABOVE', 'AI_SCORE_BELOW', 'CHG_PCT_ABS']
+        && data.target is number && data.target >= -1000000000 && data.target <= 1000000000
+        && data.repeat is bool
+        && data.active is bool
+        && data.note is string && data.note.size() <= 120
+        && data.createdAtMs is number && data.createdAtMs >= 0 && data.createdAtMs <= 9999999999999
+        && (!('lastTriggeredAtMs' in data) || (data.lastTriggeredAtMs is number && data.lastTriggeredAtMs >= 0 && data.lastTriggeredAtMs <= 9999999999999))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidUserPaperTrade(data, tradeId) {
+      return data.keys().hasAll([
+          'tradeId',
+          'ownerUid',
+          'coin',
+          'tf',
+          'side',
+          'mode',
+          'status',
+          'entryPx',
+          'slPx',
+          'tpPx',
+          'leverage',
+          'sizeTokens',
+          'notionalUsd',
+          'marginUsd',
+          'pytorchScore',
+          'smaSignal',
+          'smaWindowLabel',
+          'quantAlphaPct',
+          'openedAtMs',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'tradeId',
+          'ownerUid',
+          'coin',
+          'tf',
+          'side',
+          'mode',
+          'status',
+          'closeReason',
+          'entryPx',
+          'exitPx',
+          'slPx',
+          'tpPx',
+          'leverage',
+          'sizeTokens',
+          'notionalUsd',
+          'marginUsd',
+          'pytorchScore',
+          'smaSignal',
+          'smaWindowLabel',
+          'quantAlphaPct',
+          'openedAtMs',
+          'closedAtMs',
+          'realizedPnlUsd',
+          'realizedRoePct',
+          'entryTag',
+          'journalNote',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.tradeId is string && data.tradeId == tradeId && data.tradeId.size() <= 128 && data.tradeId.matches('^[a-zA-Z0-9_-]+$')
+        && data.ownerUid is string && data.ownerUid == request.auth.uid && data.ownerUid.size() <= 128 && data.ownerUid.matches('^[a-zA-Z0-9_-]+$')
+        && data.coin is string && data.coin.size() >= 1 && data.coin.size() <= 32
+        && data.tf is string && data.tf.size() >= 1 && data.tf.size() <= 12
+        && data.side is string && data.side in ['LONG', 'SHORT']
+        && data.mode is string && data.mode in ['AUTO_FUSION', 'MANUAL_FUSION']
+        && data.status is string && data.status in ['OPEN', 'CLOSED']
+        && (!('closeReason' in data) || (data.closeReason is string && data.closeReason in ['TP_HIT', 'SL_HIT', 'MAX_DD_HIT', 'SMA_EXIT', 'MANUAL']))
+        && data.entryPx is number && data.entryPx >= 0 && data.entryPx <= 1000000000
+        && (!('exitPx' in data) || (data.exitPx is number && data.exitPx >= 0 && data.exitPx <= 1000000000))
+        && data.slPx is number && data.slPx >= 0 && data.slPx <= 1000000000
+        && data.tpPx is number && data.tpPx >= 0 && data.tpPx <= 1000000000
+        && data.leverage is number && data.leverage >= 0.5 && data.leverage <= 200
+        && data.sizeTokens is number && data.sizeTokens >= 0 && data.sizeTokens <= 1000000000000000
+        && data.notionalUsd is number && data.notionalUsd >= 0 && data.notionalUsd <= 1000000000000
+        && data.marginUsd is number && data.marginUsd >= 0 && data.marginUsd <= 1000000000000
+        && data.pytorchScore is number && data.pytorchScore >= 0 && data.pytorchScore <= 100
+        && data.smaSignal is number && (data.smaSignal == 0 || data.smaSignal == 1)
+        && data.smaWindowLabel is string && data.smaWindowLabel.size() <= 24
+        && data.quantAlphaPct is number && data.quantAlphaPct >= -1000000 && data.quantAlphaPct <= 1000000
+        && data.openedAtMs is number && data.openedAtMs >= 0 && data.openedAtMs <= 9999999999999
+        && (!('closedAtMs' in data) || (data.closedAtMs is number && data.closedAtMs >= 0 && data.closedAtMs <= 9999999999999))
+        && (!('realizedPnlUsd' in data) || (data.realizedPnlUsd is number && data.realizedPnlUsd >= -1000000000000 && data.realizedPnlUsd <= 1000000000000))
+        && (!('realizedRoePct' in data) || (data.realizedRoePct is number && data.realizedRoePct >= -1000000 && data.realizedRoePct <= 10000000))
+        && (!('entryTag' in data) || (data.entryTag is string && data.entryTag in ['FUSION_AI', 'BREAKOUT', 'PULLBACK', 'WHALE_FLOW', 'FUNDING_REV', 'MANUAL']))
+        && (!('journalNote' in data) || (data.journalNote is string && data.journalNote.size() <= 200))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    match /global_ai_models/{modelId} {
+      allow get: if isValidId(modelId) && (resource == null || existing().isPublic == true);
+      allow list: if resource.data.isPublic == true;
+      allow create: if isVerifiedUser()
+        && isSiteActive()
+        && isValidId(modelId)
+        && isValidGlobalAiModel(incoming(), modelId)
+        && incoming().totalRounds == 1
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isSiteActive()
+        && isValidId(modelId)
+        && isValidGlobalAiModel(incoming(), modelId)
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'totalRounds',
+          'totalSamples',
+          'avgValidationAccPct',
+          'bestValidationAccPct',
+          'wOrderflow',
+          'wFunding',
+          'wWhales',
+          'wDivergence',
+          'wTrend',
+          'cOrderflow',
+          'cFunding',
+          'cWhales',
+          'cDivergence',
+          'cTrend',
+          'lastContributorUid',
+          'updatedAt'
+        ])
+        && incoming().modelId == existing().modelId
+        && incoming().coin == existing().coin
+        && incoming().tf == existing().tf
+        && incoming().createdAt == existing().createdAt
+        && incoming().totalRounds == existing().totalRounds + 1
+        && incoming().totalSamples >= existing().totalSamples
+        && incoming().updatedAt == request.time;
+    }
+
+    match /federated_updates/{updateId} {
+      allow get: if isValidId(updateId) && (resource == null || existing().isPublic == true);
+      allow list: if resource.data.isPublic == true;
+      allow create: if isVerifiedUser()
+        && isSiteActive()
+        && isValidId(updateId)
+        && isValidFederatedUpdate(incoming(), updateId)
+        && incoming().createdAt == request.time
+        && existsAfter(/databases/$(database)/documents/global_ai_models/$(incoming().modelId));
+    }
+
+    match /ai_oracle_deployments/{oracleId} {
+      allow get: if isValidId(oracleId) && (resource == null || existing().isPublic == true || (isSignedIn() && existing().ownerUid == request.auth.uid));
+      allow list: if resource.data.isPublic == true || (isSignedIn() && resource.data.ownerUid == request.auth.uid);
+      allow create: if isVerifiedUser()
+        && isSiteActive()
+        && isValidId(oracleId)
+        && isValidOracleDeployment(incoming(), oracleId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isSiteActive()
+        && isValidId(oracleId)
+        && existing().ownerUid == request.auth.uid
+        && isValidOracleDeployment(incoming(), oracleId)
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'latestScore',
+          'latestStatus',
+          'lastTxHash',
+          'isPublic',
+          'updatedAt'
+        ])
+        && incoming().oracleId == existing().oracleId
+        && incoming().ownerUid == existing().ownerUid
+        && incoming().chainId == existing().chainId
+        && incoming().contractAddress == existing().contractAddress
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time;
+      allow delete: if isVerifiedUser() && isSiteActive() && isValidId(oracleId) && existing().ownerUid == request.auth.uid;
+    }
+
+    match /forum_channels/{channelId} {
+      allow get: if isValidId(channelId) && (resource == null || existing().isPublic == true);
+      allow list: if resource.data.isPublic == true;
+      allow create: if isVerifiedUser()
+        && isSiteActive()
+        && isValidId(channelId)
+        && isValidForumChannel(incoming(), channelId)
+        && incoming().createdByUid == request.auth.uid
+        && incoming().aiBotInvitedByUid == request.auth.uid
+        && incoming().messageCount == 0
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (!exists(/databases/$(database)/documents/forum_profiles/$(request.auth.uid))
+          || !('isMuted' in get(/databases/$(database)/documents/forum_profiles/$(request.auth.uid)).data)
+          || get(/databases/$(database)/documents/forum_profiles/$(request.auth.uid)).data.isMuted == false
+          || isOwnerDev())
+        && (!exists(/databases/$(database)/documents/app_settings/global)
+          || !('allowPublicRooms' in get(/databases/$(database)/documents/app_settings/global).data)
+          || get(/databases/$(database)/documents/app_settings/global).data.allowPublicRooms == true
+          || isOwnerDev());
+      allow update: if isVerifiedUser()
+        && isSiteActive()
+        && isValidId(channelId)
+        && isValidForumChannel(incoming(), channelId)
+        && incoming().channelId == existing().channelId
+        && incoming().coin == existing().coin
+        && incoming().isOfficial == existing().isOfficial
+        && incoming().createdByUid == existing().createdByUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (incoming().diff(existing()).affectedKeys().hasOnly(['aiBotInvited', 'aiBotInvitedByUid', 'updatedAt'])
+            && incoming().aiBotInvitedByUid == request.auth.uid)
+          || (incoming().diff(existing()).affectedKeys().hasOnly(['messageCount', 'updatedAt'])
+            && incoming().messageCount == existing().messageCount + 1)
+          || (isOwnerDev()
+            && incoming().diff(existing()).affectedKeys().hasOnly(['description', 'aiBotInvited', 'aiBotInvitedByUid', 'updatedAt']))
+        );
+    }
+
+    match /forum_messages/{messageId} {
+      allow get: if isValidId(messageId) && (resource == null || existing().isPublic == true);
+      allow list: if resource.data.isPublic == true;
+      allow create: if isVerifiedUser()
+        && isSiteActive()
+        && isValidId(messageId)
+        && isValidForumMessage(incoming(), messageId)
+        && incoming().authorUid == request.auth.uid
+        && incoming().upvotes == 0
+        && incoming().downvotes == 0
+        && (!('isPinned' in incoming()) || incoming().isPinned == false || isOwnerDev())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && exists(/databases/$(database)/documents/forum_channels/$(incoming().channelId))
+        && (!exists(/databases/$(database)/documents/forum_profiles/$(request.auth.uid))
+          || !('isMuted' in get(/databases/$(database)/documents/forum_profiles/$(request.auth.uid)).data)
+          || get(/databases/$(database)/documents/forum_profiles/$(request.auth.uid)).data.isMuted == false
+          || isOwnerDev())
+        && (!exists(/databases/$(database)/documents/app_settings/global)
+          || !('chatReadOnly' in get(/databases/$(database)/documents/app_settings/global).data)
+          || get(/databases/$(database)/documents/app_settings/global).data.chatReadOnly == false
+          || isOwnerDev());
+      allow update: if isVerifiedUser()
+        && isSiteActive()
+        && isValidId(messageId)
+        && isValidForumMessage(incoming(), messageId)
+        && incoming().messageId == existing().messageId
+        && incoming().channelId == existing().channelId
+        && incoming().coin == existing().coin
+        && incoming().authorUid == existing().authorUid
+        && incoming().authorName == existing().authorName
+        && incoming().isAiBot == existing().isAiBot
+        && incoming().botCommand == existing().botCommand
+        && incoming().content == existing().content
+        && incoming().embedType == existing().embedType
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (incoming().diff(existing()).affectedKeys().hasOnly(['upvotes', 'downvotes', 'updatedAt'])
+            && incoming().upvotes >= existing().upvotes - 1
+            && incoming().upvotes <= existing().upvotes + 1
+            && incoming().downvotes >= existing().downvotes - 1
+            && incoming().downvotes <= existing().downvotes + 1)
+          || (isOwnerDev()
+            && incoming().diff(existing()).affectedKeys().hasOnly(['isPinned', 'updatedAt']))
+        );
+      allow delete: if isVerifiedUser()
+        && isSiteActive()
+        && isValidId(messageId)
+        && (existing().authorUid == request.auth.uid || isOwnerDev());
+    }
+
+    match /forum_votes/{voteId} {
+      allow get: if isValidId(voteId) && (resource == null || (isSignedIn() && existing().voterUid == request.auth.uid));
+      allow list: if isSignedIn() && resource.data.voterUid == request.auth.uid;
+      allow create: if isVerifiedUser()
+        && isSiteActive()
+        && isValidId(voteId)
+        && voteId == incoming().messageId + '__' + request.auth.uid
+        && isValidForumVote(incoming(), voteId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && exists(/databases/$(database)/documents/forum_messages/$(incoming().messageId));
+      allow update: if isVerifiedUser()
+        && isSiteActive()
+        && isValidId(voteId)
+        && existing().voterUid == request.auth.uid
+        && isValidForumVote(incoming(), voteId)
+        && incoming().voteId == existing().voteId
+        && incoming().messageId == existing().messageId
+        && incoming().voterUid == existing().voterUid
+        && incoming().targetAuthorUid == existing().targetAuthorUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['vote', 'updatedAt']);
+      allow delete: if isVerifiedUser() && isSiteActive() && isValidId(voteId) && existing().voterUid == request.auth.uid;
+    }
+
+    match /forum_profiles/{profileUid} {
+      allow get: if isValidId(profileUid) && (resource == null || existing().isPublic == true);
+      allow list: if resource.data.isPublic == true;
+      allow create: if isVerifiedUser()
+        && isSiteActive()
+        && isValidId(profileUid)
+        && profileUid == request.auth.uid
+        && isValidForumProfile(incoming(), profileUid)
+        && incoming().reputation == 0
+        && incoming().helpfulVotes == 0
+        && incoming().messagesCount == 0
+        && (!('isMuted' in incoming()) || incoming().isMuted == false)
+        && (isOwnerDev() || (
+          (!('roleTitle' in incoming()) || incoming().roleTitle == 'member')
+          && (!('isVerifiedBadge' in incoming()) || incoming().isVerifiedBadge == false)
+          && (!('badgeNote' in incoming()) || incoming().badgeNote == '')
+        ))
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isSiteActive()
+        && isValidId(profileUid)
+        && isValidForumProfile(incoming(), profileUid)
+        && incoming().profileUid == existing().profileUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (profileUid == request.auth.uid
+            && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'messagesCount', 'updatedAt'])
+            && incoming().reputation == existing().reputation
+            && incoming().helpfulVotes == existing().helpfulVotes
+            && incoming().messagesCount >= existing().messagesCount
+            && incoming().messagesCount <= existing().messagesCount + 1)
+          || (incoming().diff(existing()).affectedKeys().hasOnly(['reputation', 'helpfulVotes', 'updatedAt'])
+            && incoming().displayName == existing().displayName
+            && incoming().messagesCount == existing().messagesCount
+            && incoming().reputation >= existing().reputation - 2
+            && incoming().reputation <= existing().reputation + 2
+            && incoming().helpfulVotes >= existing().helpfulVotes - 1
+            && incoming().helpfulVotes <= existing().helpfulVotes + 1)
+          || (isOwnerDev()
+            && incoming().diff(existing()).affectedKeys().hasOnly(['roleTitle', 'isVerifiedBadge', 'isMuted', 'badgeNote', 'updatedAt'])
+            && incoming().displayName == existing().displayName
+            && incoming().reputation == existing().reputation
+            && incoming().helpfulVotes == existing().helpfulVotes
+            && incoming().messagesCount == existing().messagesCount)
+        );
+    }
+
+    match /app_settings/{settingId} {
+      allow get: if settingId == 'global' && (resource == null || existing().isPublic == true);
+      allow list: if resource.data.isPublic == true;
+      allow create, update: if isOwnerDev()
+        && settingId == 'global'
+        && isValidAppSettings(incoming(), settingId)
+        && incoming().updatedByUid == request.auth.uid
+        && incoming().updatedAt == request.time;
+    }
+
+    match /security_audit_logs/{logId} {
+      allow get: if isOwnerDev() && isValidId(logId);
+      allow list: if isOwnerDev();
+      allow create: if isVerifiedUser()
+        && isValidId(logId)
+        && isValidSecurityAuditLog(incoming(), logId)
+        && incoming().actorUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && (isOwnerDev() || incoming().type in ['SPAM_BLOCKED', 'XSS_BLOCKED', 'SSRF_BLOCKED', 'SAFE_CHECK']);
+      allow delete: if isOwnerDev() && isValidId(logId);
+    }
+
+    match /user_trading_state/{userId} {
+      allow get: if isVerifiedUser() && isValidId(userId) && userId == request.auth.uid;
+      allow create: if isVerifiedUser()
+        && isValidId(userId)
+        && userId == request.auth.uid
+        && isValidUserTradingState(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(userId)
+        && userId == request.auth.uid
+        && isValidUserTradingState(incoming(), userId)
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'starred',
+          'alertSoundEnabled',
+          'equityUsd',
+          'dailyGuardEnabled',
+          'dailyLossLimitPct',
+          'maxDailyConsecutiveLosses',
+          'maxDrawdownRoePct',
+          'targetRoePct',
+          'updatedAtMs',
+          'updatedAt'
+        ]);
+      allow delete: if isVerifiedUser() && isValidId(userId) && userId == request.auth.uid;
+
+      match /alert_rules/{ruleId} {
+        allow get: if isVerifiedUser() && isValidId(userId) && isValidId(ruleId) && userId == request.auth.uid;
+        allow list: if isVerifiedUser() && userId == request.auth.uid && resource.data.ownerUid == request.auth.uid;
+        allow create: if isVerifiedUser()
+          && isValidId(userId)
+          && isValidId(ruleId)
+          && userId == request.auth.uid
+          && isValidUserAlertRule(incoming(), ruleId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && exists(/databases/$(database)/documents/user_trading_state/$(userId));
+        allow update: if isVerifiedUser()
+          && isValidId(userId)
+          && isValidId(ruleId)
+          && userId == request.auth.uid
+          && existing().ownerUid == request.auth.uid
+          && isValidUserAlertRule(incoming(), ruleId)
+          && incoming().ruleId == existing().ruleId
+          && incoming().ownerUid == existing().ownerUid
+          && incoming().createdAtMs == existing().createdAtMs
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'coin',
+            'type',
+            'target',
+            'repeat',
+            'active',
+            'note',
+            'lastTriggeredAtMs',
+            'updatedAt'
+          ])
+          && exists(/databases/$(database)/documents/user_trading_state/$(userId));
+        allow delete: if isVerifiedUser()
+          && isValidId(userId)
+          && isValidId(ruleId)
+          && userId == request.auth.uid
+          && existing().ownerUid == request.auth.uid;
+      }
+
+      match /paper_trades/{tradeId} {
+        allow get: if isVerifiedUser() && isValidId(userId) && isValidId(tradeId) && userId == request.auth.uid;
+        allow list: if isVerifiedUser() && userId == request.auth.uid && resource.data.ownerUid == request.auth.uid;
+        allow create: if isVerifiedUser()
+          && isValidId(userId)
+          && isValidId(tradeId)
+          && userId == request.auth.uid
+          && isValidUserPaperTrade(incoming(), tradeId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && exists(/databases/$(database)/documents/user_trading_state/$(userId));
+        allow update: if isVerifiedUser()
+          && isValidId(userId)
+          && isValidId(tradeId)
+          && userId == request.auth.uid
+          && existing().ownerUid == request.auth.uid
+          && isValidUserPaperTrade(incoming(), tradeId)
+          && incoming().tradeId == existing().tradeId
+          && incoming().ownerUid == existing().ownerUid
+          && incoming().coin == existing().coin
+          && incoming().side == existing().side
+          && incoming().mode == existing().mode
+          && incoming().openedAtMs == existing().openedAtMs
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            (existing().status == 'OPEN'
+              && incoming().diff(existing()).affectedKeys().hasOnly([
+                'status',
+                'closeReason',
+                'exitPx',
+                'closedAtMs',
+                'realizedPnlUsd',
+                'realizedRoePct',
+                'entryTag',
+                'journalNote',
+                'updatedAt'
+              ]))
+            || (existing().status == 'CLOSED'
+              && incoming().status == 'CLOSED'
+              && incoming().diff(existing()).affectedKeys().hasOnly([
+                'entryTag',
+                'journalNote',
+                'updatedAt'
+              ]))
+          )
+          && exists(/databases/$(database)/documents/user_trading_state/$(userId));
+        allow delete: if isVerifiedUser()
+          && isValidId(userId)
+          && isValidId(tradeId)
+          && userId == request.auth.uid
+          && existing().ownerUid == request.auth.uid;
+      }
+    }
+  }
+}

@@ -1,0 +1,1015 @@
+{
+  "entities": {
+    "GlobalAiModel": {
+      "title": "GlobalAiModel",
+      "description": "Crowd-trained global Federated AI consensus weights shared across all web users per coin and timeframe.",
+      "type": "object",
+      "properties": {
+        "modelId": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 64
+        },
+        "coin": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "tf": {
+          "type": "string",
+          "maxLength": 12
+        },
+        "isPublic": {
+          "type": "boolean"
+        },
+        "totalRounds": {
+          "type": "number"
+        },
+        "totalSamples": {
+          "type": "number"
+        },
+        "avgValidationAccPct": {
+          "type": "number"
+        },
+        "bestValidationAccPct": {
+          "type": "number"
+        },
+        "wOrderflow": {
+          "type": "number"
+        },
+        "wFunding": {
+          "type": "number"
+        },
+        "wWhales": {
+          "type": "number"
+        },
+        "wDivergence": {
+          "type": "number"
+        },
+        "wTrend": {
+          "type": "number"
+        },
+        "cOrderflow": {
+          "type": "number"
+        },
+        "cFunding": {
+          "type": "number"
+        },
+        "cWhales": {
+          "type": "number"
+        },
+        "cDivergence": {
+          "type": "number"
+        },
+        "cTrend": {
+          "type": "number"
+        },
+        "lastContributorUid": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "modelId",
+        "coin",
+        "tf",
+        "isPublic",
+        "totalRounds",
+        "totalSamples",
+        "avgValidationAccPct",
+        "bestValidationAccPct",
+        "wOrderflow",
+        "wFunding",
+        "wWhales",
+        "wDivergence",
+        "wTrend",
+        "cOrderflow",
+        "cFunding",
+        "cWhales",
+        "cDivergence",
+        "cTrend",
+        "lastContributorUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "FederatedUpdate": {
+      "title": "FederatedUpdate",
+      "description": "Individual device training contribution submitted to Federated Averaging for a global model.",
+      "type": "object",
+      "properties": {
+        "updateId": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128
+        },
+        "modelId": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 64
+        },
+        "contributorUid": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "contributorLabel": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "coin": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "tf": {
+          "type": "string",
+          "maxLength": 12
+        },
+        "sampleBars": {
+          "type": "number"
+        },
+        "valAccuracyPct": {
+          "type": "number"
+        },
+        "profitFactor": {
+          "type": "number"
+        },
+        "wOrderflow": {
+          "type": "number"
+        },
+        "wFunding": {
+          "type": "number"
+        },
+        "wWhales": {
+          "type": "number"
+        },
+        "wDivergence": {
+          "type": "number"
+        },
+        "wTrend": {
+          "type": "number"
+        },
+        "isPublic": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "updateId",
+        "modelId",
+        "contributorUid",
+        "contributorLabel",
+        "coin",
+        "tf",
+        "sampleBars",
+        "valAccuracyPct",
+        "profitFactor",
+        "wOrderflow",
+        "wFunding",
+        "wWhales",
+        "wDivergence",
+        "wTrend",
+        "isPublic",
+        "createdAt"
+      ]
+    },
+    "AiOracleDeployment": {
+      "title": "AiOracleDeployment",
+      "description": "Deployed EVM AIOracle smart contract registry and latest on-chain prediction metadata.",
+      "type": "object",
+      "properties": {
+        "oracleId": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128
+        },
+        "ownerUid": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "chainId": {
+          "type": "number"
+        },
+        "networkName": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "contractAddress": {
+          "type": "string",
+          "pattern": "^0x[a-fA-F0-9]{40}$",
+          "maxLength": 42
+        },
+        "operatorAddress": {
+          "type": "string",
+          "pattern": "^0x[a-fA-F0-9]{40}$",
+          "maxLength": 42
+        },
+        "coin": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "latestScore": {
+          "type": "number"
+        },
+        "latestStatus": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "lastTxHash": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "isPublic": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "oracleId",
+        "ownerUid",
+        "chainId",
+        "networkName",
+        "contractAddress",
+        "operatorAddress",
+        "coin",
+        "latestScore",
+        "latestStatus",
+        "lastTxHash",
+        "isPublic",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ForumChannel": {
+      "title": "ForumChannel",
+      "description": "Curated coin-based real-time discussion channel with PyTorch AI Bot invitation state.",
+      "type": "object",
+      "properties": {
+        "channelId": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 32
+        },
+        "coin": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "name": {
+          "type": "string",
+          "maxLength": 48
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "isOfficial": {
+          "type": "boolean"
+        },
+        "aiBotInvited": {
+          "type": "boolean"
+        },
+        "aiBotInvitedByUid": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "messageCount": {
+          "type": "number"
+        },
+        "createdByUid": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "isPublic": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "channelId",
+        "coin",
+        "name",
+        "description",
+        "isOfficial",
+        "aiBotInvited",
+        "aiBotInvitedByUid",
+        "messageCount",
+        "createdByUid",
+        "isPublic",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ForumMessage": {
+      "title": "ForumMessage",
+      "description": "Real-time forum message with link-spam protection, optional chart/AI/wallet embeds, and upvote/downvote counts.",
+      "type": "object",
+      "properties": {
+        "messageId": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128
+        },
+        "channelId": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 32
+        },
+        "coin": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "authorUid": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "authorName": {
+          "type": "string",
+          "maxLength": 48
+        },
+        "isAiBot": {
+          "type": "boolean"
+        },
+        "botCommand": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "content": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "embedType": {
+          "type": "string",
+          "enum": ["none", "chart", "ai_score", "wallet"]
+        },
+        "embedTitle": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "embedSummary": {
+          "type": "string",
+          "maxLength": 280
+        },
+        "embedCoin": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "embedPrice": {
+          "type": "number"
+        },
+        "embedChangePct": {
+          "type": "number"
+        },
+        "embedAiScore": {
+          "type": "number"
+        },
+        "embedWalletAddr": {
+          "type": "string",
+          "maxLength": 42
+        },
+        "embedSparkline": {
+          "type": "array"
+        },
+        "replyToId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "replyToAuthor": {
+          "type": "string",
+          "maxLength": 48
+        },
+        "replyToSnippet": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "isPinned": {
+          "type": "boolean"
+        },
+        "upvotes": {
+          "type": "number"
+        },
+        "downvotes": {
+          "type": "number"
+        },
+        "isPublic": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "messageId",
+        "channelId",
+        "coin",
+        "authorUid",
+        "authorName",
+        "isAiBot",
+        "botCommand",
+        "content",
+        "embedType",
+        "embedTitle",
+        "embedSummary",
+        "embedCoin",
+        "embedPrice",
+        "embedChangePct",
+        "embedAiScore",
+        "embedWalletAddr",
+        "embedSparkline",
+        "upvotes",
+        "downvotes",
+        "isPublic",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ForumVote": {
+      "title": "ForumVote",
+      "description": "Per-user upvote/downvote record enforcing 1 vote per verified user per forum message.",
+      "type": "object",
+      "properties": {
+        "voteId": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128
+        },
+        "messageId": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128
+        },
+        "voterUid": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "targetAuthorUid": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "vote": {
+          "type": "number"
+        },
+        "isPublic": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "voteId",
+        "messageId",
+        "voterUid",
+        "targetAuthorUid",
+        "vote",
+        "isPublic",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ForumProfile": {
+      "title": "ForumProfile",
+      "description": "Public analyst reputation, verified blue-check status, and role profile (PII-free) managed with Owner/DEV moderation.",
+      "type": "object",
+      "properties": {
+        "profileUid": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128
+        },
+        "displayName": {
+          "type": "string",
+          "maxLength": 48
+        },
+        "reputation": {
+          "type": "number"
+        },
+        "helpfulVotes": {
+          "type": "number"
+        },
+        "messagesCount": {
+          "type": "number"
+        },
+        "roleTitle": {
+          "type": "string",
+          "enum": ["member", "analyst", "creator", "influencer", "dev"]
+        },
+        "isVerifiedBadge": {
+          "type": "boolean"
+        },
+        "isMuted": {
+          "type": "boolean"
+        },
+        "badgeNote": {
+          "type": "string",
+          "maxLength": 48
+        },
+        "isPublic": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "profileUid",
+        "displayName",
+        "reputation",
+        "helpfulVotes",
+        "messagesCount",
+        "isPublic",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AppSettings": {
+      "title": "AppSettings",
+      "description": "Global site configuration, emergency NUKE kill-switch, Web3 safety freeze, and announcement banner controlled exclusively by the Owner/DEV.",
+      "type": "object",
+      "properties": {
+        "settingId": {
+          "type": "string",
+          "pattern": "^global$",
+          "maxLength": 16
+        },
+        "announcementEnabled": {
+          "type": "boolean"
+        },
+        "announcementText": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "allowPublicRooms": {
+          "type": "boolean"
+        },
+        "chatReadOnly": {
+          "type": "boolean"
+        },
+        "aiBotDefaultActive": {
+          "type": "boolean"
+        },
+        "featuredCoin": {
+          "type": "string",
+          "maxLength": 24
+        },
+        "siteNuked": {
+          "type": "boolean"
+        },
+        "nukeReason": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "freezeWeb3Execution": {
+          "type": "boolean"
+        },
+        "disabledTabs": {
+          "type": "array"
+        },
+        "isPublic": {
+          "type": "boolean"
+        },
+        "updatedByUid": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "settingId",
+        "announcementEnabled",
+        "announcementText",
+        "allowPublicRooms",
+        "chatReadOnly",
+        "aiBotDefaultActive",
+        "featuredCoin",
+        "isPublic",
+        "updatedByUid",
+        "updatedAt"
+      ]
+    },
+    "SecurityAuditLog": {
+      "title": "SecurityAuditLog",
+      "description": "Immutable cross-device security audit log recording blocked spam, XSS/SSRF attempts, safe checks, and Owner/DEV emergency actions. Readable and deletable exclusively by the verified Owner/DEV account.",
+      "type": "object",
+      "properties": {
+        "logId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "actorUid": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "NUKE_ON",
+            "NUKE_OFF",
+            "WEB3_FREEZE",
+            "WEB3_UNFREEZE",
+            "TAB_LOCK",
+            "SPAM_BLOCKED",
+            "XSS_BLOCKED",
+            "SSRF_BLOCKED",
+            "MODERATION",
+            "SAFE_CHECK"
+          ]
+        },
+        "severity": {
+          "type": "string",
+          "enum": ["info", "warn", "critical"]
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "detail": {
+          "type": "string",
+          "maxLength": 260
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "logId",
+        "actorUid",
+        "type",
+        "severity",
+        "title",
+        "detail",
+        "createdAt"
+      ]
+    },
+    "UserTradingState": {
+      "title": "UserTradingState",
+      "description": "Private per-user cloud-synced watchlist, alert sound toggle, and Daily Risk Guard settings.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128
+        },
+        "starred": {
+          "type": "array"
+        },
+        "alertSoundEnabled": {
+          "type": "boolean"
+        },
+        "equityUsd": {
+          "type": "number"
+        },
+        "dailyGuardEnabled": {
+          "type": "boolean"
+        },
+        "dailyLossLimitPct": {
+          "type": "number"
+        },
+        "maxDailyConsecutiveLosses": {
+          "type": "number"
+        },
+        "maxDrawdownRoePct": {
+          "type": "number"
+        },
+        "targetRoePct": {
+          "type": "number"
+        },
+        "updatedAtMs": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "userId",
+        "starred",
+        "alertSoundEnabled",
+        "equityUsd",
+        "dailyGuardEnabled",
+        "dailyLossLimitPct",
+        "maxDailyConsecutiveLosses",
+        "maxDrawdownRoePct",
+        "targetRoePct",
+        "updatedAtMs",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "UserAlertRule": {
+      "title": "UserAlertRule",
+      "description": "Private per-user price and AI score alert rule synchronized across devices.",
+      "type": "object",
+      "properties": {
+        "ruleId": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 64
+        },
+        "ownerUid": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128
+        },
+        "coin": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "type": {
+          "type": "string",
+          "enum": ["PRICE_ABOVE", "PRICE_BELOW", "AI_SCORE_ABOVE", "AI_SCORE_BELOW", "CHG_PCT_ABS"]
+        },
+        "target": {
+          "type": "number"
+        },
+        "repeat": {
+          "type": "boolean"
+        },
+        "active": {
+          "type": "boolean"
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "createdAtMs": {
+          "type": "number"
+        },
+        "lastTriggeredAtMs": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ruleId",
+        "ownerUid",
+        "coin",
+        "type",
+        "target",
+        "repeat",
+        "active",
+        "note",
+        "createdAtMs",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "UserPaperTrade": {
+      "title": "UserPaperTrade",
+      "description": "Private per-user paper trading journal record with entry reason tag and evaluation note.",
+      "type": "object",
+      "properties": {
+        "tradeId": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128
+        },
+        "ownerUid": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128
+        },
+        "coin": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "tf": {
+          "type": "string",
+          "maxLength": 12
+        },
+        "side": {
+          "type": "string",
+          "enum": ["LONG", "SHORT"]
+        },
+        "mode": {
+          "type": "string",
+          "enum": ["AUTO_FUSION", "MANUAL_FUSION"]
+        },
+        "status": {
+          "type": "string",
+          "enum": ["OPEN", "CLOSED"]
+        },
+        "closeReason": {
+          "type": "string",
+          "enum": ["TP_HIT", "SL_HIT", "MAX_DD_HIT", "SMA_EXIT", "MANUAL"]
+        },
+        "entryPx": {
+          "type": "number"
+        },
+        "exitPx": {
+          "type": "number"
+        },
+        "slPx": {
+          "type": "number"
+        },
+        "tpPx": {
+          "type": "number"
+        },
+        "leverage": {
+          "type": "number"
+        },
+        "sizeTokens": {
+          "type": "number"
+        },
+        "notionalUsd": {
+          "type": "number"
+        },
+        "marginUsd": {
+          "type": "number"
+        },
+        "pytorchScore": {
+          "type": "number"
+        },
+        "smaSignal": {
+          "type": "number"
+        },
+        "smaWindowLabel": {
+          "type": "string",
+          "maxLength": 24
+        },
+        "quantAlphaPct": {
+          "type": "number"
+        },
+        "openedAtMs": {
+          "type": "number"
+        },
+        "closedAtMs": {
+          "type": "number"
+        },
+        "realizedPnlUsd": {
+          "type": "number"
+        },
+        "realizedRoePct": {
+          "type": "number"
+        },
+        "entryTag": {
+          "type": "string",
+          "enum": ["FUSION_AI", "BREAKOUT", "PULLBACK", "WHALE_FLOW", "FUNDING_REV", "MANUAL"]
+        },
+        "journalNote": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "tradeId",
+        "ownerUid",
+        "coin",
+        "tf",
+        "side",
+        "mode",
+        "status",
+        "entryPx",
+        "slPx",
+        "tpPx",
+        "leverage",
+        "sizeTokens",
+        "notionalUsd",
+        "marginUsd",
+        "pytorchScore",
+        "smaSignal",
+        "smaWindowLabel",
+        "quantAlphaPct",
+        "openedAtMs",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/global_ai_models/{modelId}": {
+      "schema": {
+        "$ref": "#/entities/GlobalAiModel"
+      },
+      "description": "Shared global federated AI consensus models readable by all web users and collaboratively updated via FedAvg transactions."
+    },
+    "/federated_updates/{updateId}": {
+      "schema": {
+        "$ref": "#/entities/FederatedUpdate"
+      },
+      "description": "Audit log of device-level gradient/weight updates contributed by verified users."
+    },
+    "/ai_oracle_deployments/{oracleId}": {
+      "schema": {
+        "$ref": "#/entities/AiOracleDeployment"
+      },
+      "description": "Registered EVM AIOracle smart contract addresses and verified on-chain prediction logs."
+    },
+    "/forum_channels/{channelId}": {
+      "schema": {
+        "$ref": "#/entities/ForumChannel"
+      },
+      "description": "Real-time coin-scoped Discord-style forum channels with Telegram-style chat experience and @HyperAI bot."
+    },
+    "/forum_messages/{messageId}": {
+      "schema": {
+        "$ref": "#/entities/ForumMessage"
+      },
+      "description": "Real-time Telegram-style chat messages with quote replies, pinned alerts, link-spam rules, and voting."
+    },
+    "/forum_votes/{voteId}": {
+      "schema": {
+        "$ref": "#/entities/ForumVote"
+      },
+      "description": "Unique per-user vote ledger for forum message upvotes and downvotes."
+    },
+    "/forum_profiles/{profileUid}": {
+      "schema": {
+        "$ref": "#/entities/ForumProfile"
+      },
+      "description": "Public analyst reputation, DEV gold title, and owner-assigned verified blue-check profiles."
+    },
+    "/app_settings/{settingId}": {
+      "schema": {
+        "$ref": "#/entities/AppSettings"
+      },
+      "description": "Owner/DEV global control settings for announcements, room creation, and chat moderation."
+    },
+    "/security_audit_logs/{logId}": {
+      "schema": {
+        "$ref": "#/entities/SecurityAuditLog"
+      },
+      "description": "Owner-only immutable security audit log capturing spam/XSS/SSRF blocks, safe checks, and DEV actions across devices."
+    },
+    "/user_trading_state/{userId}": {
+      "schema": {
+        "$ref": "#/entities/UserTradingState"
+      },
+      "description": "Private owner-only watchlist, alert sound toggle, and Daily Risk Guard settings synced across devices."
+    },
+    "/user_trading_state/{userId}/alert_rules/{ruleId}": {
+      "schema": {
+        "$ref": "#/entities/UserAlertRule"
+      },
+      "description": "Private owner-only price and AI score alert rules."
+    },
+    "/user_trading_state/{userId}/paper_trades/{tradeId}": {
+      "schema": {
+        "$ref": "#/entities/UserPaperTrade"
+      },
+      "description": "Private owner-only paper trading journal entries with entry reason tags and weekly evaluation notes."
+    }
+  }
+}
