@@ -1,0 +1,31 @@
+[build-system]
+requires = ["setuptools>=68.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "hyperscope-api-client"
+version = "0.1.0"
+description = "Read-only Python client SDK for HyperScope Public API v1 (markets, orderbook, signals, on-chain & dev wallet)"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "requests>=2.31.0",
+]
+
+[project.optional-dependencies]
+oracle = [
+    "torch>=2.1.0",
+    "web3>=6.15.0",
+]
+dev = [
+    "flake8>=7.0.0",
+    "pytest>=8.0.0",
+    "build>=1.2.0",
+]
+
+[tool.setuptools.packages.find]
+include = ["hyperscope_sdk*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"

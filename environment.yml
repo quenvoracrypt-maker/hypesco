@@ -1,0 +1,12 @@
+name: hyperscope-python
+channels:
+  - conda-forge
+  - defaults
+dependencies:
+  - python=3.10
+  - pip
+  - requests>=2.31
+  - flake8>=7.0
+  - pytest>=8.0
+  - pip:
+      - build>=1.2
