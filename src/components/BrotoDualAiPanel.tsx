@@ -71,6 +71,12 @@ interface BrotoDualAiPanelProps {
   onApplyConsensus?: (side: 'LONG' | 'SHORT', sizeMultiplier: 0.5 | 1, note?: string) => void;
   onAutoExecute3Ai?: (side: 'LONG' | 'SHORT', sizeMultiplier: 0.5 | 1, note: string) => void;
   onThreeAiStatusChange?: (status: ThreeAiGateStatus) => void;
+  championGate?: {
+    active: boolean;
+    strategyName: string;
+    signal: 'LONG' | 'SHORT' | 'FLAT';
+    aligned: boolean;
+  };
 }
 
 type MsgFilter = 'all' | 'pytorch' | 'broto1' | 'broto2' | 'user';
@@ -136,6 +142,7 @@ export function BrotoDualAiPanel({
   onApplyConsensus,
   onAutoExecute3Ai,
   onThreeAiStatusChange,
+  championGate,
 }: BrotoDualAiPanelProps) {
   const [state, setState] = useState<BrotoDualState>(() => loadInitialState());
   const [autoLearn, setAutoLearn] = useState(true);
@@ -358,8 +365,13 @@ export function BrotoDualAiPanel({
   const gate3Broto2Pass = Boolean(
     consensus && (consensus.verdict === 'APPROVE' || consensus.verdict === 'SIZE_DOWN')
   );
+  const gate4ChampionPass = Boolean(!championGate?.active || championGate.aligned);
   const allThreeGatesPass = Boolean(
-    isAccessGranted && gate1PyTorch && gate2Broto1Aligned && gate3Broto2Pass
+    isAccessGranted &&
+      gate1PyTorch &&
+      gate2Broto1Aligned &&
+      gate3Broto2Pass &&
+      gate4ChampionPass
   );
 
   // Notify parent strictly when gate primitives change (prevents render loops)
@@ -677,6 +689,18 @@ export function BrotoDualAiPanel({
                 <ShieldCheck size={11} />
                 {gate3Broto2Pass ? '✓' : '✗'} Gate 3: broto2
               </span>
+              {championGate?.active && (
+                <span
+                  className={`inline-flex items-center gap-1 px-2 py-0.5 rounded border font-bold ${
+                    championGate.aligned
+                      ? 'bg-emerald-500/20 text-emerald-200 border-emerald-400/40'
+                      : 'bg-amber-400/15 text-[#F5C451] border-amber-400/40'
+                  }`}
+                >
+                  <Target size={11} />
+                  {championGate.aligned ? '✓' : '✗'} Gate 4: {championGate.strategyName.split('(')[0].trim()} ({championGate.signal})
+                </span>
+              )}
             </div>
 
             <div className="flex flex-wrap items-center gap-1.5">
@@ -825,7 +849,7 @@ export function BrotoDualAiPanel({
               ) : (
                 <span
                   className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[10px] font-mono bg-white/[0.04] text-slate-400 border border-white/[0.1] whitespace-nowrap"
-                  title="Eksekusi posisi LONG/SHORT hanya dibuka saat Gate 1 (PyTorch), Gate 2 (broto1), dan Gate 3 (broto2) semuanya lolos"
+                  title="Eksekusi posisi LONG/SHORT hanya dibuka saat Gate 1 (PyTorch), Gate 2 (broto1), Gate 3 (broto2), dan Gate 4 (Juara Terkunci) semuanya lolos"
                 >
                   <Lock size={11} className="text-amber-400" />
                   {!isPyTorchConnected
@@ -834,7 +858,9 @@ export function BrotoDualAiPanel({
                     ? 'Menunggu Gate 1: PyTorch'
                     : !gate2Broto1Aligned
                     ? 'Menunggu Gate 2: broto1'
-                    : 'Menunggu Gate 3: broto2'}
+                    : !gate3Broto2Pass
+                    ? 'Menunggu Gate 3: broto2'
+                    : `Menunggu Gate 4: ${championGate?.signal ?? 'FLAT'}`}
                 </span>
               )}
             </div>

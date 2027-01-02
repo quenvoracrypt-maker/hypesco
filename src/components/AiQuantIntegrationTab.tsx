@@ -2,6 +2,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Activity,
   ArrowUpRight,
+  Bell,
+  BellOff,
   Bot,
   Check,
   CheckCircle2,
@@ -17,6 +19,8 @@ import {
   ShieldAlert,
   TrendingDown,
   TrendingUp,
+  Volume2,
+  VolumeX,
   Wallet,
   X,
   Zap,
@@ -95,6 +99,12 @@ import {
 import { ALERT_SOUND_KEY, playAlertChime, type AlertRule } from '../alertsStore';
 import { BrotoDualAiPanel, type ThreeAiGateStatus } from './BrotoDualAiPanel';
 import { Btc4YearBacktestCard } from './Btc4YearBacktestCard';
+import { Broto1StrategyArena } from './Broto1StrategyArena';
+import {
+  evaluateChampionLiveSignal,
+  loadSavedChampion,
+  type ChampionStrategyBinding,
+} from '../broto1StrategyArena';
 import type { BrotoLiveInput } from '../brotoDualAi';
 
 interface AiQuantIntegrationTabProps {
@@ -1066,8 +1076,36 @@ export function AiQuantIntegrationTab({
   fusionRef.current = fusion;
   const breakevenNotifiedRef = useRef<Set<string>>(new Set());
 
-  // Strict 3-Gate Verification state synced from BrotoDualAiPanel (PyTorch + broto1 + broto2)
+  // Strict 3-Gate + Gate 4 (Locked 21-Strategy Champion) Verification
   const [threeAiStatus, setThreeAiStatus] = useState<ThreeAiGateStatus | null>(null);
+  const [lockedChampion, setLockedChampion] = useState<ChampionStrategyBinding | null>(() =>
+    loadSavedChampion()
+  );
+  const [soundNotifyOn, setSoundNotifyOn] = useState<boolean>(() => {
+    try {
+      const v = window.localStorage.getItem('hs_3ai_notify_sound_v1');
+      return v === null ? true : v === '1';
+    } catch {
+      return true;
+    }
+  });
+  const [browserNotifyOn, setBrowserNotifyOn] = useState<boolean>(() => {
+    try {
+      return window.localStorage.getItem('hs_3ai_notify_browser_v1') === '1';
+    } catch {
+      return false;
+    }
+  });
+
+  const liveChampionSignal = useMemo(() => {
+    if (!lockedChampion) return null;
+    return evaluateChampionLiveSignal(
+      lockedChampion.strategyId,
+      candles,
+      lockedChampion.direction
+    );
+  }, [lockedChampion, candles]);
+
   const strict3AiGate = useMemo(() => {
     const matched =
       threeAiStatus && threeAiStatus.coin === coin && threeAiStatus.tf === tf
@@ -1076,11 +1114,17 @@ export function AiQuantIntegrationTab({
     const gate1PyTorch = Boolean(fusion.fusionSide && matched?.gate1PyTorch);
     const gate2Broto1 = Boolean(matched?.gate2Broto1);
     const gate3Broto2 = Boolean(matched?.gate3Broto2);
+    const championActive = Boolean(lockedChampion);
+    const gate4Champion =
+      !championActive ||
+      Boolean(fusion.fusionSide && liveChampionSignal?.signal === fusion.fusionSide);
+
     const verifiedSide: 'LONG' | 'SHORT' | null =
       fusion.fusionSide &&
       matched &&
       matched.allGatesPass &&
-      matched.action === fusion.fusionSide
+      matched.action === fusion.fusionSide &&
+      gate4Champion
         ? fusion.fusionSide
         : null;
     const sizeMultiplier: 0.5 | 1 =
@@ -1091,6 +1135,10 @@ export function AiQuantIntegrationTab({
       gate1PyTorch,
       gate2Broto1,
       gate3Broto2,
+      championActive,
+      gate4Champion,
+      championName: lockedChampion?.strategyName ?? '',
+      championSignal: liveChampionSignal?.signal ?? 'FLAT',
       allPass: Boolean(verifiedSide),
       verifiedSide,
       sizeMultiplier,
@@ -1098,10 +1146,131 @@ export function AiQuantIntegrationTab({
       broto2RiskScore: matched?.broto2RiskScore ?? 50,
       verdict: matched?.verdict ?? 'VETO',
     };
-  }, [threeAiStatus, coin, tf, fusion.fusionSide]);
+  }, [threeAiStatus, coin, tf, fusion.fusionSide, lockedChampion, liveChampionSignal]);
 
   const strict3AiRef = useRef(strict3AiGate);
   strict3AiRef.current = strict3AiGate;
+
+  // Toggle sound & browser notifications (persisted in localStorage)
+  const toggleSoundNotify = () => {
+    setSoundNotifyOn(prev => {
+      const next = !prev;
+      try {
+        window.localStorage.setItem('hs_3ai_notify_sound_v1', next ? '1' : '0');
+      } catch {
+        // ignore storage errors
+      }
+      if (next) playAlertChime('up');
+      return next;
+    });
+  };
+
+  const toggleBrowserNotify = async () => {
+    if (browserNotifyOn) {
+      setBrowserNotifyOn(false);
+      try {
+        window.localStorage.setItem('hs_3ai_notify_browser_v1', '0');
+      } catch {
+        // ignore
+      }
+      return;
+    }
+    if (typeof window === 'undefined' || !('Notification' in window)) {
+      setNotice({
+        type: 'err',
+        text: 'Browser ini belum mendukung notifikasi desktop — gunakan notifikasi suara.',
+      });
+      return;
+    }
+    try {
+      const perm =
+        Notification.permission === 'granted'
+          ? 'granted'
+          : await Notification.requestPermission();
+      if (perm === 'granted') {
+        setBrowserNotifyOn(true);
+        window.localStorage.setItem('hs_3ai_notify_browser_v1', '1');
+        new Notification('HyperScope 3-AI + Juara Aktif', {
+          body: `Notifikasi siap berbunyi saat semua gate ${coin} lolos.`,
+        });
+      } else {
+        setNotice({
+          type: 'err',
+          text: 'Izin notifikasi browser ditolak. Aktifkan izin di pengaturan browser atau pakai suara.',
+        });
+      }
+    } catch {
+      setNotice({
+        type: 'err',
+        text: 'Tidak bisa meminta izin notifikasi browser di iframe ini — suara tetap aktif.',
+      });
+    }
+  };
+
+  const sendTest3AiNotification = () => {
+    if (soundNotifyOn) playAlertChime('up');
+    if (
+      browserNotifyOn &&
+      typeof window !== 'undefined' &&
+      'Notification' in window &&
+      Notification.permission === 'granted'
+    ) {
+      try {
+        new Notification(`HyperScope · Tes Notif (${coin})`, {
+          body: `Semua gate siap dipantau · SL -${autoCfg.maxDrawdownRoePct ?? 10}% / BE +${autoCfg.breakevenTriggerRoePct ?? 10}% / TP +${autoCfg.targetRoePct ?? 20}%.`,
+        });
+      } catch {
+        // ignore
+      }
+    }
+    setNotice({
+      type: 'ok',
+      text: `Tes notifikasi selesai (Suara: ${soundNotifyOn ? 'ON' : 'OFF'}, Browser: ${browserNotifyOn ? 'ON' : 'OFF'}).`,
+    });
+  };
+
+  // Fire sound & browser notification ONCE per newly verified bar/signal when ALL gates pass
+  const lastNotifiedKeyRef = useRef<string>('');
+  useEffect(() => {
+    if (!strict3AiGate.verifiedSide || !fusion.latestBarMs) return;
+    const key = `${coin}:${tf}:${fusion.latestBarMs}:${strict3AiGate.verifiedSide}:${strict3AiGate.championName}`;
+    if (lastNotifiedKeyRef.current === key) return;
+    lastNotifiedKeyRef.current = key;
+
+    const side = strict3AiGate.verifiedSide;
+    if (soundNotifyOn) {
+      playAlertChime(side === 'LONG' ? 'up' : 'down');
+    }
+    if (
+      browserNotifyOn &&
+      typeof window !== 'undefined' &&
+      'Notification' in window &&
+      Notification.permission === 'granted'
+    ) {
+      try {
+        new Notification(`HyperScope · SINYAL ${side} ${coin} SIAP!`, {
+          body: `${strict3AiGate.championActive ? `Juara ${strict3AiGate.championName} (${strict3AiGate.championSignal}) + ` : ''}PyTorch + broto1 (${strict3AiGate.broto1Score}) + broto2 (${strict3AiGate.verdict}) | SL-${autoCfg.maxDrawdownRoePct ?? 10}% BE+${autoCfg.breakevenTriggerRoePct ?? 10}% TP+${autoCfg.targetRoePct ?? 20}%`,
+        });
+      } catch {
+        // ignore
+      }
+    }
+  }, [
+    strict3AiGate.verifiedSide,
+    strict3AiGate.championActive,
+    strict3AiGate.championName,
+    strict3AiGate.championSignal,
+    strict3AiGate.broto1Score,
+    strict3AiGate.verdict,
+    fusion.latestBarMs,
+    coin,
+    tf,
+    soundNotifyOn,
+    browserNotifyOn,
+    autoCfg.maxDrawdownRoePct,
+    autoCfg.breakevenTriggerRoePct,
+    autoCfg.targetRoePct,
+  ]);
 
   // Live Automated Trade Execution & Auto-Close Monitor (runs when live WebSocket markets or fusion signals update)
   useEffect(() => {
@@ -1888,6 +2057,16 @@ export function AiQuantIntegrationTab({
           })
         }
         onThreeAiStatusChange={setThreeAiStatus}
+        championGate={
+          lockedChampion
+            ? {
+                active: true,
+                strategyName: lockedChampion.strategyName,
+                signal: liveChampionSignal?.signal ?? 'FLAT',
+                aligned: strict3AiGate.gate4Champion,
+              }
+            : undefined
+        }
       />
 
       {/* 0e. Real 4-Year BTC Historical 3-Gate Paper Trading Simulation */}
@@ -1897,6 +2076,18 @@ export function AiQuantIntegrationTab({
         tpRoePct={autoCfg.targetRoePct ?? 20}
         beTriggerRoePct={autoCfg.breakevenTriggerRoePct ?? 10}
         isId={isId}
+      />
+
+      {/* 0f. broto1 21-Strategy Tournament (Beat The Market + 70/30 OOS + Gate 4 Lock) */}
+      <Broto1StrategyArena
+        defaultCoin={coin}
+        liveBtcPx={markets.find(m => m.coin === 'BTC')?.px ?? 0}
+        initialEquityUsd={autoCfg.equityUsd}
+        slRoePct={autoCfg.maxDrawdownRoePct ?? 10}
+        tpRoePct={autoCfg.targetRoePct ?? 20}
+        beTriggerRoePct={autoCfg.breakevenTriggerRoePct ?? 10}
+        isId={isId}
+        onChampionChange={setLockedChampion}
       />
 
       {/* 1. AI & Quantitative Signal Integration Cockpit */}
@@ -2388,12 +2579,60 @@ export function AiQuantIntegrationTab({
                     >
                       {strict3AiGate.gate3Broto2 ? '✓' : '✗'} broto2 ({strict3AiGate.verdict})
                     </span>
+                    {strict3AiGate.championActive && (
+                      <span
+                        className={`px-1.5 py-0.5 rounded border ${
+                          strict3AiGate.gate4Champion
+                            ? 'bg-emerald-500/15 text-emerald-300 border-emerald-400/35'
+                            : 'bg-amber-400/15 text-[#F5C451] border-amber-400/35'
+                        }`}
+                      >
+                        {strict3AiGate.gate4Champion ? '✓' : '✗'} Juara: {strict3AiGate.championName.split('(')[0].trim()} → {strict3AiGate.championSignal}
+                      </span>
+                    )}
+                    <button
+                      type="button"
+                      onClick={toggleSoundNotify}
+                      className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded border transition-colors ${
+                        soundNotifyOn
+                          ? 'bg-sky-500/15 text-sky-300 border-sky-400/35'
+                          : 'bg-white/[0.04] text-slate-500 border-white/[0.1]'
+                      }`}
+                      title="Bunyikan suara saat semua gate 3-AI siap entry"
+                    >
+                      {soundNotifyOn ? <Volume2 size={10} /> : <VolumeX size={10} />}
+                      Suara
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => void toggleBrowserNotify()}
+                      className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded border transition-colors ${
+                        browserNotifyOn
+                          ? 'bg-sky-500/15 text-sky-300 border-sky-400/35'
+                          : 'bg-white/[0.04] text-slate-500 border-white/[0.1]'
+                      }`}
+                      title="Kirim notifikasi desktop browser saat semua gate 3-AI siap entry"
+                    >
+                      {browserNotifyOn ? <Bell size={10} /> : <BellOff size={10} />}
+                      Browser
+                    </button>
+                    <button
+                      type="button"
+                      onClick={sendTest3AiNotification}
+                      className="px-1.5 py-0.5 rounded border bg-white/[0.04] hover:bg-white/[0.1] text-slate-300 border-white/[0.1]"
+                    >
+                      Tes Notif
+                    </button>
                   </div>
                   <div className="text-[11px] text-slate-400">
                     {strict3AiGate.verifiedSide
                       ? `${fusion.gateReason} · Proteksi ketat SL -${autoCfg.maxDrawdownRoePct ?? 10}% / Auto BE +${autoCfg.breakevenTriggerRoePct ?? 10}% / TP +${autoCfg.targetRoePct ?? 20}%.`
                       : fusion.fusionSide
-                      ? isId
+                      ? strict3AiGate.championActive && !strict3AiGate.gate4Champion
+                        ? isId
+                          ? `PyTorch memberi sinyal ${fusion.fusionSide}, tetapi Gate 4 (${strict3AiGate.championName}) masih ${strict3AiGate.championSignal}. Entry dikunci sampai searah juara.`
+                          : `PyTorch signaled ${fusion.fusionSide}, blocked by Gate 4 (${strict3AiGate.championName}: ${strict3AiGate.championSignal}).`
+                        : isId
                         ? `PyTorch memberi sinyal ${fusion.fusionSide}, tetapi belum lulus verifikasi penuh broto1 & broto2. Tunggu semua gate sepakat.`
                         : `PyTorch signaled ${fusion.fusionSide}, awaiting full broto1 & broto2 confirmation.`
                       : fusion.gateReason}
