@@ -10,6 +10,13 @@ npm run dev
 npm run build
 ```
 
+The web app is deployed automatically to GitHub Pages from `main`. The production
+build derives the repository subpath automatically, so local development still
+uses `/` while Pages uses `/hypesco/`.
+
+GitHub Pages hosts the static web client only. The Node.js API in `server.ts`
+must run separately when API-key management or `/api/v1/*` endpoints are needed.
+
 ## Python SDK & Oracle Worker
 
 ```bash
