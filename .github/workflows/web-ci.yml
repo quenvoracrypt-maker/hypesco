@@ -21,14 +21,19 @@ jobs:
         with:
           node-version: '24'
 
-      - name: Install dependencies
-        run: npm install --no-audit --no-fund
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - name: Install dependencies (locked with bun.lock)
+        run: bun install --frozen-lockfile
 
       - name: TypeScript check
-        run: npm run lint
+        run: bun run lint
 
       - name: Lint Firestore security rules
-        run: npx eslint firestore.rules
+        run: bunx eslint firestore.rules
 
       - name: Build production bundle
-        run: npm run build
+        run: bun run build
