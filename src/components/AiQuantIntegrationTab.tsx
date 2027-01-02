@@ -93,7 +93,8 @@ import {
   type SyncedTradingSettings,
 } from '../userCloudSync';
 import { ALERT_SOUND_KEY, playAlertChime, type AlertRule } from '../alertsStore';
-import { BrotoDualAiPanel } from './BrotoDualAiPanel';
+import { BrotoDualAiPanel, type ThreeAiGateStatus } from './BrotoDualAiPanel';
+import { Btc4YearBacktestCard } from './Btc4YearBacktestCard';
 import type { BrotoLiveInput } from '../brotoDualAi';
 
 interface AiQuantIntegrationTabProps {
@@ -825,6 +826,10 @@ export function AiQuantIntegrationTab({
         return;
       }
 
+      if (mode === 'AUTO_FUSION' && !opts?.is3AiAuto) {
+        return;
+      }
+
       const openCount = executions.filter(e => e.status === 'OPEN').length;
       if (mode === 'AUTO_FUSION' && openCount >= autoCfg.maxOpenPositions) {
         return;
@@ -1061,6 +1066,43 @@ export function AiQuantIntegrationTab({
   fusionRef.current = fusion;
   const breakevenNotifiedRef = useRef<Set<string>>(new Set());
 
+  // Strict 3-Gate Verification state synced from BrotoDualAiPanel (PyTorch + broto1 + broto2)
+  const [threeAiStatus, setThreeAiStatus] = useState<ThreeAiGateStatus | null>(null);
+  const strict3AiGate = useMemo(() => {
+    const matched =
+      threeAiStatus && threeAiStatus.coin === coin && threeAiStatus.tf === tf
+        ? threeAiStatus
+        : null;
+    const gate1PyTorch = Boolean(fusion.fusionSide && matched?.gate1PyTorch);
+    const gate2Broto1 = Boolean(matched?.gate2Broto1);
+    const gate3Broto2 = Boolean(matched?.gate3Broto2);
+    const verifiedSide: 'LONG' | 'SHORT' | null =
+      fusion.fusionSide &&
+      matched &&
+      matched.allGatesPass &&
+      matched.action === fusion.fusionSide
+        ? fusion.fusionSide
+        : null;
+    const sizeMultiplier: 0.5 | 1 =
+      verifiedSide && matched?.sizeMultiplier === 0.5 ? 0.5 : 1;
+
+    return {
+      matched,
+      gate1PyTorch,
+      gate2Broto1,
+      gate3Broto2,
+      allPass: Boolean(verifiedSide),
+      verifiedSide,
+      sizeMultiplier,
+      broto1Score: matched?.broto1Score ?? 50,
+      broto2RiskScore: matched?.broto2RiskScore ?? 50,
+      verdict: matched?.verdict ?? 'VETO',
+    };
+  }, [threeAiStatus, coin, tf, fusion.fusionSide]);
+
+  const strict3AiRef = useRef(strict3AiGate);
+  strict3AiRef.current = strict3AiGate;
+
   // Live Automated Trade Execution & Auto-Close Monitor (runs when live WebSocket markets or fusion signals update)
   useEffect(() => {
     if (!markets.length) return;
@@ -1182,12 +1224,18 @@ export function AiQuantIntegrationTab({
       return changed ? next : prev;
     });
 
-    // 2. Auto-open new trade when Armed, Guard is unlocked, and full PyTorch + Quant SMA Fusion Signal fires
-    if (!isGuardLockedToday && autoCfg.armed && curFusion.fusionSide && curFusion.latestBarMs > 0) {
-      const triggerKey = `${coin}:${tf}:${curFusion.latestBarMs}:${curFusion.fusionSide}`;
+    // 2. Auto-open new trade ONLY when Armed, Guard unlocked, and ALL 3 GATES (PyTorch + broto1 + broto2) strictly pass
+    const s3 = strict3AiRef.current;
+    if (!isGuardLockedToday && autoCfg.armed && s3.verifiedSide && curFusion.latestBarMs > 0) {
+      const triggerKey = `${coin}:${tf}:${curFusion.latestBarMs}:${s3.verifiedSide}`;
       if (lastTriggeredBarRef.current !== triggerKey) {
         lastTriggeredBarRef.current = triggerKey;
-        void executeFusionOrderRef.current('AUTO_FUSION', curFusion.fusionSide);
+        const note = `[3-GATE AUTO] PyTorch · broto1 (${s3.broto1Score}) · broto2 ${s3.verdict} ${s3.sizeMultiplier}x | SL-${autoCfg.maxDrawdownRoePct ?? 10}% BE+${autoCfg.breakevenTriggerRoePct ?? 10}% TP+${autoCfg.targetRoePct ?? 20}%`;
+        void executeFusionOrderRef.current('AUTO_FUSION', s3.verifiedSide, false, {
+          sizeMultiplier: s3.sizeMultiplier,
+          journalNote: note,
+          is3AiAuto: true,
+        });
       }
     }
   }, [
@@ -1199,6 +1247,7 @@ export function AiQuantIntegrationTab({
     autoCfg.autoCloseOnExitSignal,
     autoCfg.minPyTorchScore,
     autoCfg.maxDrawdownRoePct,
+    autoCfg.targetRoePct,
     autoCfg.autoBreakevenEnabled,
     autoCfg.breakevenTriggerRoePct,
     coin,
@@ -1207,6 +1256,7 @@ export function AiQuantIntegrationTab({
     fusion.latestBarMs,
     fusion.qStats.signal,
     fusion.combinedPyTorchScore,
+    strict3AiGate.verifiedSide,
   ]);
 
   const handleClosePosition = (pos: AutoExecutionOrder) => {
@@ -1837,6 +1887,16 @@ export function AiQuantIntegrationTab({
             is3AiAuto: true,
           })
         }
+        onThreeAiStatusChange={setThreeAiStatus}
+      />
+
+      {/* 0e. Real 4-Year BTC Historical 3-Gate Paper Trading Simulation */}
+      <Btc4YearBacktestCard
+        initialEquityUsd={autoCfg.equityUsd}
+        slRoePct={autoCfg.maxDrawdownRoePct ?? 10}
+        tpRoePct={autoCfg.targetRoePct ?? 20}
+        beTriggerRoePct={autoCfg.breakevenTriggerRoePct ?? 10}
+        isId={isId}
       />
 
       {/* 1. AI & Quantitative Signal Integration Cockpit */}
@@ -2278,29 +2338,66 @@ export function AiQuantIntegrationTab({
           <div className="rounded-lg border border-white/[0.09] bg-[#080b12] p-3.5 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-2.5">
-                {fusion.fusionSide === 'LONG' ? (
+                {strict3AiGate.verifiedSide === 'LONG' ? (
                   <TrendingUp size={18} className="text-emerald-400 shrink-0" />
-                ) : fusion.fusionSide === 'SHORT' ? (
+                ) : strict3AiGate.verifiedSide === 'SHORT' ? (
                   <TrendingDown size={18} className="text-rose-400 shrink-0" />
                 ) : (
                   <ShieldAlert size={18} className="text-amber-300 shrink-0" />
                 )}
-                <div>
-                  <div className="text-xs font-bold text-white flex items-center gap-2">
+                <div className="space-y-1">
+                  <div className="text-xs font-bold text-white flex flex-wrap items-center gap-2">
                     <span>
-                      {fusion.fusionSide
+                      {strict3AiGate.verifiedSide
                         ? isId
-                          ? `SINYAL GABUNGAN SIAP · PELUANG ${fusion.fusionSide === 'LONG' ? 'BELI (LONG)' : 'JUAL (SHORT)'} ${coin}`
-                          : `FUSION SIGNAL READY · ${fusion.fusionSide} ${coin}`
+                          ? `LULUS 3-GATE · PELUANG ${strict3AiGate.verifiedSide === 'LONG' ? 'BELI (LONG)' : 'JUAL (SHORT)'} ${coin} (${strict3AiGate.sizeMultiplier}x)`
+                          : `3-GATE VERIFIED · ${strict3AiGate.verifiedSide} ${coin} (${strict3AiGate.sizeMultiplier}x)`
                         : isId
-                        ? `BELUM ADA SINYAL KUAT — DISARANKAN TUNGGU (${coin})`
-                        : `AWAITING PYTORCH + QUANT SMA CONFLUENCE (${coin})`}
+                        ? `BELUM LULUS 3-GATE — DISARANKAN TUNGGU (${coin})`
+                        : `AWAITING ALL 3 GATES (PYTORCH + BROTO1 + BROTO2) (${coin})`}
                     </span>
                     <span className="text-[11px] font-mono text-slate-400">
                       ${fmtPx(fusion.midPrice)}
                     </span>
                   </div>
-                  <div className="text-[11px] text-slate-400">{fusion.gateReason}</div>
+                  <div className="flex flex-wrap items-center gap-1.5 text-[10px] font-mono">
+                    <span
+                      className={`px-1.5 py-0.5 rounded border ${
+                        strict3AiGate.gate1PyTorch
+                          ? 'bg-emerald-500/15 text-emerald-300 border-emerald-400/35'
+                          : 'bg-white/[0.04] text-slate-400 border-white/[0.1]'
+                      }`}
+                    >
+                      {strict3AiGate.gate1PyTorch ? '✓' : '✗'} PyTorch
+                    </span>
+                    <span
+                      className={`px-1.5 py-0.5 rounded border ${
+                        strict3AiGate.gate2Broto1
+                          ? 'bg-emerald-500/15 text-emerald-300 border-emerald-400/35'
+                          : 'bg-white/[0.04] text-slate-400 border-white/[0.1]'
+                      }`}
+                    >
+                      {strict3AiGate.gate2Broto1 ? '✓' : '✗'} broto1 ({strict3AiGate.broto1Score})
+                    </span>
+                    <span
+                      className={`px-1.5 py-0.5 rounded border ${
+                        strict3AiGate.gate3Broto2
+                          ? 'bg-emerald-500/15 text-emerald-300 border-emerald-400/35'
+                          : 'bg-white/[0.04] text-slate-400 border-white/[0.1]'
+                      }`}
+                    >
+                      {strict3AiGate.gate3Broto2 ? '✓' : '✗'} broto2 ({strict3AiGate.verdict})
+                    </span>
+                  </div>
+                  <div className="text-[11px] text-slate-400">
+                    {strict3AiGate.verifiedSide
+                      ? `${fusion.gateReason} · Proteksi ketat SL -${autoCfg.maxDrawdownRoePct ?? 10}% / Auto BE +${autoCfg.breakevenTriggerRoePct ?? 10}% / TP +${autoCfg.targetRoePct ?? 20}%.`
+                      : fusion.fusionSide
+                      ? isId
+                        ? `PyTorch memberi sinyal ${fusion.fusionSide}, tetapi belum lulus verifikasi penuh broto1 & broto2. Tunggu semua gate sepakat.`
+                        : `PyTorch signaled ${fusion.fusionSide}, awaiting full broto1 & broto2 confirmation.`
+                      : fusion.gateReason}
+                  </div>
                 </div>
               </div>
 
@@ -2321,20 +2418,30 @@ export function AiQuantIntegrationTab({
                 <button
                   type="button"
                   disabled={!fusion.ticket.entryPx}
-                  onClick={() => void executeFusionOrder('MANUAL_FUSION')}
+                  onClick={() =>
+                    strict3AiGate.verifiedSide
+                      ? void executeFusionOrder('MANUAL_FUSION', strict3AiGate.verifiedSide, false, {
+                          sizeMultiplier: strict3AiGate.sizeMultiplier,
+                          journalNote: `[3-GATE MANUAL] PyTorch · broto1 (${strict3AiGate.broto1Score}) · broto2 ${strict3AiGate.verdict} ${strict3AiGate.sizeMultiplier}x`,
+                          is3AiAuto: true,
+                        })
+                      : void executeFusionOrder('MANUAL_FUSION')
+                  }
                   className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg font-semibold border transition-colors whitespace-nowrap shrink-0 ${
-                    fusion.fusionSide === 'SHORT'
+                    strict3AiGate.verifiedSide === 'SHORT'
                       ? 'bg-rose-500/20 text-rose-200 border-rose-500/40 hover:bg-rose-500/30'
-                      : 'bg-emerald-400/20 text-emerald-200 border-emerald-400/40 hover:bg-emerald-400/30'
+                      : strict3AiGate.verifiedSide === 'LONG'
+                      ? 'bg-emerald-400/20 text-emerald-200 border-emerald-400/40 hover:bg-emerald-400/30'
+                      : 'bg-white/[0.05] text-slate-300 border-white/[0.12] hover:bg-white/[0.1]'
                   }`}
                 >
                   <Play size={13} />
                   <span>
-                    {fusion.fusionSide
-                      ? `Execute ${fusion.fusionSide} (${coin})`
+                    {strict3AiGate.verifiedSide
+                      ? `Execute ${strict3AiGate.verifiedSide} (${coin}) · ${strict3AiGate.sizeMultiplier}x`
                       : isId
-                      ? `Simulasi Order (${fusion.ticket.side})`
-                      : `Paper Execute (${fusion.ticket.side})`}
+                      ? `Simulasi Manual (${fusion.ticket.side})`
+                      : `Paper Manual (${fusion.ticket.side})`}
                   </span>
                 </button>
 

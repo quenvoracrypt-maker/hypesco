@@ -42,6 +42,24 @@ const STORAGE_KEY = 'hs_broto_dual_ai_v1';
 const AUTO_EXEC_KEY = 'hs_broto_auto_exec_3ai_v1';
 const AUTO_EXEC_COOLDOWN_MS = 60_000;
 
+export interface ThreeAiGateStatus {
+  coin: string;
+  tf: string;
+  action: 'LONG' | 'SHORT' | 'WAIT';
+  verdict: 'APPROVE' | 'SIZE_DOWN' | 'VETO';
+  sizeMultiplier: 0 | 0.5 | 1;
+  broto1Score: number;
+  broto2RiskScore: number;
+  pytorchScore: number;
+  gate1PyTorch: boolean;
+  gate2Broto1: boolean;
+  gate3Broto2: boolean;
+  allGatesPass: boolean;
+  pytorchConnected: boolean;
+  pytorchStatus: string;
+  updatedAtMs: number;
+}
+
 interface BrotoDualAiPanelProps {
   input: BrotoLiveInput;
   isId?: boolean;
@@ -52,6 +70,7 @@ interface BrotoDualAiPanelProps {
   hasOpenShort?: boolean;
   onApplyConsensus?: (side: 'LONG' | 'SHORT', sizeMultiplier: 0.5 | 1, note?: string) => void;
   onAutoExecute3Ai?: (side: 'LONG' | 'SHORT', sizeMultiplier: 0.5 | 1, note: string) => void;
+  onThreeAiStatusChange?: (status: ThreeAiGateStatus) => void;
 }
 
 type MsgFilter = 'all' | 'pytorch' | 'broto1' | 'broto2' | 'user';
@@ -116,6 +135,7 @@ export function BrotoDualAiPanel({
   hasOpenShort = false,
   onApplyConsensus,
   onAutoExecute3Ai,
+  onThreeAiStatusChange,
 }: BrotoDualAiPanelProps) {
   const [state, setState] = useState<BrotoDualState>(() => loadInitialState());
   const [autoLearn, setAutoLearn] = useState(true);
@@ -342,6 +362,78 @@ export function BrotoDualAiPanel({
     isAccessGranted && gate1PyTorch && gate2Broto1Aligned && gate3Broto2Pass
   );
 
+  // Notify parent strictly when gate primitives change (prevents render loops)
+  const lastEmittedStatusKeyRef = useRef<string>('');
+  useEffect(() => {
+    if (!onThreeAiStatusChange) return;
+    const statusCoin = consensus?.coin ?? input.coin;
+    const statusTf = consensus?.tf ?? input.tf;
+    const statusAction: ThreeAiGateStatus['action'] =
+      allThreeGatesPass && (consensus?.action === 'LONG' || consensus?.action === 'SHORT')
+        ? consensus.action
+        : 'WAIT';
+    const statusVerdict: ThreeAiGateStatus['verdict'] = consensus?.verdict ?? 'VETO';
+    const statusMult: 0 | 0.5 | 1 = allThreeGatesPass
+      ? consensus?.sizeMultiplier === 0.5
+        ? 0.5
+        : 1
+      : 0;
+    const b1Score = consensus?.broto1Score ?? 50;
+    const b2Risk = consensus?.broto2RiskScore ?? 50;
+    const ptScore = gate?.score ?? input.pytorchScore;
+    const ptStatus = gate?.status ?? (isPyTorchConnected ? 'HOLD' : 'LOCKED');
+
+    const key = [
+      statusCoin,
+      statusTf,
+      statusAction,
+      statusVerdict,
+      statusMult,
+      b1Score,
+      b2Risk,
+      ptScore,
+      gate1PyTorch ? 1 : 0,
+      gate2Broto1Aligned ? 1 : 0,
+      gate3Broto2Pass ? 1 : 0,
+      allThreeGatesPass ? 1 : 0,
+      isPyTorchConnected ? 1 : 0,
+      ptStatus,
+    ].join('|');
+
+    if (lastEmittedStatusKeyRef.current === key) return;
+    lastEmittedStatusKeyRef.current = key;
+
+    onThreeAiStatusChange({
+      coin: statusCoin,
+      tf: statusTf,
+      action: statusAction,
+      verdict: statusVerdict,
+      sizeMultiplier: statusMult,
+      broto1Score: b1Score,
+      broto2RiskScore: b2Risk,
+      pytorchScore: ptScore,
+      gate1PyTorch,
+      gate2Broto1: gate2Broto1Aligned,
+      gate3Broto2: gate3Broto2Pass,
+      allGatesPass: allThreeGatesPass,
+      pytorchConnected: isPyTorchConnected,
+      pytorchStatus: ptStatus,
+      updatedAtMs: Date.now(),
+    });
+  }, [
+    onThreeAiStatusChange,
+    consensus,
+    input.coin,
+    input.tf,
+    input.pytorchScore,
+    gate,
+    gate1PyTorch,
+    gate2Broto1Aligned,
+    gate3Broto2Pass,
+    allThreeGatesPass,
+    isPyTorchConnected,
+  ]);
+
   const dupForSide =
     consensus?.action === 'LONG'
       ? hasOpenLong
@@ -394,7 +486,7 @@ export function BrotoDualAiPanel({
   ]);
 
   const canExecuteConsensus =
-    isAccessGranted &&
+    allThreeGatesPass &&
     consensus &&
     (consensus.action === 'LONG' || consensus.action === 'SHORT') &&
     consensus.sizeMultiplier > 0 &&
@@ -733,10 +825,16 @@ export function BrotoDualAiPanel({
               ) : (
                 <span
                   className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[10px] font-mono bg-white/[0.04] text-slate-400 border border-white/[0.1] whitespace-nowrap"
-                  title="Eksekusi posisi LONG/SHORT hanya dibuka saat AI PyTorch memberi otorisasi"
+                  title="Eksekusi posisi LONG/SHORT hanya dibuka saat Gate 1 (PyTorch), Gate 2 (broto1), dan Gate 3 (broto2) semuanya lolos"
                 >
                   <Lock size={11} className="text-amber-400" />
-                  {isPyTorchConnected ? 'Menunggu Izin PyTorch' : 'Dikunci (PyTorch Offline)'}
+                  {!isPyTorchConnected
+                    ? 'Dikunci (PyTorch Offline)'
+                    : !gate1PyTorch
+                    ? 'Menunggu Gate 1: PyTorch'
+                    : !gate2Broto1Aligned
+                    ? 'Menunggu Gate 2: broto1'
+                    : 'Menunggu Gate 3: broto2'}
                 </span>
               )}
             </div>
