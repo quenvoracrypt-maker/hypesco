@@ -16,7 +16,6 @@ jobs:
     - name: Set up Conda & environment
       uses: conda-incubator/setup-miniconda@v4
       with:
-        python-version: '3.10'
         auto-update-conda: true
         environment-file: environment.yml
         activate-environment: hyperscope-python
